@@ -5,6 +5,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.After
@@ -45,8 +46,9 @@ class ScreenshotTest {
     fun captureScreenshots() {
         ActivityScenario.launch(MainActivity::class.java).use {
             device.wait(Until.hasObject(By.desc("Mark")), TIMEOUT)
-            // Let the precision accumulate and NTP sync settle.
-            Thread.sleep(6000)
+            // Let the precision accumulate and the NTP sync happen (shows "NTP · Ns ago").
+            device.wait(Until.hasObject(By.textContains("ago")), 40_000L)
+            Thread.sleep(1500)
             snap("1_main")
 
             device.findObject(By.text(firstMarkerTime))?.longClick()
@@ -62,13 +64,21 @@ class ScreenshotTest {
             Thread.sleep(800)
             snap("3_settings")
 
-            device.findObject(By.text("About"))?.click()
+            val about = device.findObject(By.scrollable(true))
+                ?.scrollUntil(Direction.DOWN, Until.findObject(By.text("About")))
+                ?: device.findObject(By.text("About"))
+            about.click()
             device.wait(Until.hasObject(By.text("Version")), TIMEOUT)
             Thread.sleep(800)
             snap("4_about")
-            device.pressBack()
-            Thread.sleep(500)
-            device.pressBack()
+
+            // Back to the main screen.
+            repeat(2) {
+                if (!device.hasObject(By.desc("Mark"))) {
+                    device.findObject(By.desc("Back"))?.click()
+                    Thread.sleep(700)
+                }
+            }
             device.wait(Until.hasObject(By.desc("Mark")), TIMEOUT)
 
             device.executeShellCommand("cmd uimode night yes")

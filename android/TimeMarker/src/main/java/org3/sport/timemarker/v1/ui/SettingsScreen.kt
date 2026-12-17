@@ -218,8 +218,7 @@ private fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     ListItem(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
+        onClick = { onCheckedChange(!checked) },
         supportingContent = { Text(summary) },
         leadingContent = { Icon(icon, null) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
