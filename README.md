@@ -7,7 +7,13 @@
  * Google Play Category: Sports, Tools, Lifestyle
  * App Store Category: Utilities, Lifestyle, Sports
 
-<!-- SCREENSHOTS -->
+## Screenshots
+
+| Clock and markers | Flag a marker | Settings | About | Dark theme |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/1_main.png" width="160" alt="Main screen"> | <img src="docs/screenshots/2_flag_marker.png" width="160" alt="Flag a marker"> | <img src="docs/screenshots/3_settings.png" width="160" alt="Settings"> | <img src="docs/screenshots/4_about.png" width="160" alt="About"> | <img src="docs/screenshots/5_main_dark.png" width="160" alt="Dark theme"> |
+
+<sub>Captured automatically on an Android 15 emulator by the CI <b>Screenshots</b> stage.</sub>
 
 ## Features
 
