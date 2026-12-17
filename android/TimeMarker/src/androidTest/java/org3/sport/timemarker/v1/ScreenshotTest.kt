@@ -73,13 +73,14 @@ class ScreenshotTest {
             snap("4_about")
 
             // Back to the main screen.
+            // System back (no touches: a tap on the clock header would record a marker).
             repeat(2) {
-                if (!device.hasObject(By.desc("Mark"))) {
-                    device.findObject(By.desc("Back"))?.click()
-                    Thread.sleep(700)
+                if (!device.hasObject(By.text("MARK"))) {
+                    device.pressBack()
+                    Thread.sleep(1000)
                 }
             }
-            device.wait(Until.hasObject(By.desc("Mark")), TIMEOUT)
+            device.wait(Until.hasObject(By.text("MARK")), TIMEOUT)
 
             device.executeShellCommand("cmd uimode night yes")
             Thread.sleep(2500)

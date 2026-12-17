@@ -24,13 +24,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org3.sport.timemarker.v1.ui.AboutScreen
 import org3.sport.timemarker.v1.ui.MainScreen
@@ -81,6 +85,14 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     applyClockSync()
+                }
+
+                // Light status bar icons over the navy clock header, theme-based elsewhere.
+                val darkTheme = isSystemInDarkTheme()
+                val view = LocalView.current
+                SideEffect {
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
+                        screen != Screen.MAIN && !darkTheme
                 }
 
                 BackHandler(enabled = screen != Screen.MAIN) {

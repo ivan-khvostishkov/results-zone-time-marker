@@ -109,11 +109,8 @@ fun MainScreen(
 ) {
     var sheetFor by remember { mutableStateOf<Marker?>(null) }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         ClockHero(
             engine = engine,
             settings = settings,
@@ -171,6 +168,7 @@ fun MainScreen(
         }
 
         MarkButton(onMark = onMark, showVolumeHint = settings.volumeMark)
+    }
     }
 
     sheetFor?.let { marker ->
