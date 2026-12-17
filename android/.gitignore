@@ -1,4 +1,10 @@
-.gradle
+.gradle/
+.kotlin/
 /local.properties
-/.idea/workspace.xml
+.idea/
+*.iml
 .DS_Store
+build/
+captures/
+*.jks
+*.keystore

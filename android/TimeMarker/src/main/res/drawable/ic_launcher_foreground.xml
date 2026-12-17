@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "pin": a dot inside a ring, the mark of Time Marker since 2014. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,54m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0"
+        android:strokeWidth="4"
+        android:strokeColor="#B3C6DBFA"
+        android:fillColor="#00000000" />
+    <path android:pathData="M54,54m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="44"
+                android:startY="68"
+                android:endX="64"
+                android:endY="40">
+                <item android:offset="0" android:color="#FF5A9BFF" />
+                <item android:offset="1" android:color="#FFE3EEFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

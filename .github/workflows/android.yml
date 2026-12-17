@@ -1,0 +1,188 @@
+name: Android CI/CD
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy the build to Google Play"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Repository variables (Settings → Secrets and variables → Actions → Variables).
+  PACKAGE_NAME: ${{ vars.PLAY_PACKAGE_NAME || 'org3.sport.timemarker.v1' }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Build distro: signed release AAB + APK, debug and test APKs for the emulator.
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build distro
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version-code: ${{ steps.version.outputs.code }}
+      signed: ${{ steps.keystore.outputs.signed }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Compute version code
+        id: version
+        env:
+          OFFSET: ${{ vars.VERSION_CODE_OFFSET }}
+        run: echo "code=$(( ${OFFSET:-100} + GITHUB_RUN_NUMBER ))" >> "$GITHUB_OUTPUT"
+
+      - name: Decode upload keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            echo "TM_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set: the release build is unsigned and cannot be deployed."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release bundle, APKs and test APKs
+        env:
+          TM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >
+          ./gradlew --stacktrace
+          -Ptm.versionCode=${{ steps.version.outputs.code }}
+          -Ptm.applicationId=${{ env.PACKAGE_NAME }}
+          :TimeMarker:bundleRelease
+          :TimeMarker:assembleRelease
+          :TimeMarker:assembleDebug
+          :TimeMarker:assembleDebugAndroidTest
+
+      - name: Collect distro
+        run: |
+          mkdir -p ../dist ../test-apks
+          cp TimeMarker/build/outputs/bundle/release/*.aab ../dist/
+          cp TimeMarker/build/outputs/apk/release/*.apk ../dist/
+          cp TimeMarker/build/outputs/mapping/release/mapping.txt ../dist/
+          cp TimeMarker/build/outputs/apk/debug/*.apk ../test-apks/app-debug.apk
+          cp TimeMarker/build/outputs/apk/androidTest/debug/*.apk ../test-apks/app-debug-androidTest.apk
+          ls -l ../dist ../test-apks
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: distro-${{ steps.version.outputs.code }}
+          path: dist/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-apks
+          path: test-apks/
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # 2. Deploy distro to Google Play (main branch, v* tags, or manual run).
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy distro to Google Play
+    needs: build
+    if: >
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: distribution
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: distro-${{ needs.build.outputs.version-code }}
+          path: dist
+
+      - name: Check deployment credentials
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          SIGNED: ${{ needs.build.outputs.signed }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON is not set."; exit 1
+          fi
+          if [ "$SIGNED" != "true" ]; then
+            echo "::error::The release bundle is not signed: set the ANDROID_KEYSTORE_* secrets."; exit 1
+          fi
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.PACKAGE_NAME }}
+          releaseFiles: dist/*.aab
+          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          mappingFile: dist/mapping.txt
+          whatsNewDirectory: distribution/whatsnew
+
+  # ---------------------------------------------------------------------------
+  # 3. Screenshots on the Android emulator.
+  # ---------------------------------------------------------------------------
+  screenshots:
+    name: Screenshots on emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-apks
+          path: test-apks
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run app on emulator and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/scripts/capture-screenshots.sh test-apks screenshots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: warn
