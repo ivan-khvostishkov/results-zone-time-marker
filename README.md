@@ -39,7 +39,7 @@ application id can be overridden with `-Ptm.versionCode=…` and `-Ptm.applicati
 |---|---|---|
 | **Build distro** | every push, pull request, manual run | Signed release AAB + APK, R8 mapping, debug and test APKs (artifacts) |
 | **Deploy distro** | push to `main`, `v*` tags, manual run | Uploads the AAB to Google Play |
-| **Screenshots** | after every build | Runs the app on an Android 15 emulator (Pixel 6) and captures screenshots (artifact `screenshots`) |
+| **Screenshots** | after every build | Runs the app on an Android 15 emulator (Pixel 6) and captures screenshots (artifact `screenshots`, also pushed to the `ci-screenshots` branch) |
 
 Configure in **Settings → Secrets and variables → Actions**:
 

@@ -1,6 +1,5 @@
 package org3.sport.timemarker.v1.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -47,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org3.sport.timemarker.v1.AppSettings
 import org3.sport.timemarker.v1.ClockSync
@@ -107,17 +103,13 @@ fun SettingsScreen(
                 SettingsCard {
                     ClockSync.entries.forEach { option ->
                         ListItem(
-                            headlineContent = { Text(stringResource(option.label)) },
+                            selected = settings.clockSync == option,
+                            onClick = { onClockSync(option) },
                             trailingContent = {
                                 RadioButton(selected = settings.clockSync == option, onClick = null)
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            modifier = Modifier.selectable(
-                                selected = settings.clockSync == option,
-                                role = Role.RadioButton,
-                                onClick = { onClockSync(option) },
-                            ),
-                        )
+                        ) { Text(stringResource(option.label)) }
                     }
                 }
             }
@@ -146,13 +138,8 @@ fun SettingsScreen(
             item {
                 SettingsCard {
                     ListItem(
-                        headlineContent = {
-                            Text(
-                                stringResource(R.string.pref_clear),
-                                color = if (hasMarkers) MaterialTheme.colorScheme.error
-                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                            )
-                        },
+                        onClick = { confirmClear = true },
+                        enabled = hasMarkers,
                         supportingContent = { Text(stringResource(R.string.pref_clear_summary)) },
                         leadingContent = {
                             Icon(
@@ -162,14 +149,18 @@ fun SettingsScreen(
                             )
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable(enabled = hasMarkers) { confirmClear = true },
-                    )
+                    ) {
+                        Text(
+                            stringResource(R.string.pref_clear),
+                            color = if (hasMarkers) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        )
+                    }
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.about)) },
+                        onClick = onAbout,
                         leadingContent = { Icon(Icons.Outlined.Info, null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable(onClick = onAbout),
-                    )
+                    ) { Text(stringResource(R.string.about)) }
                 }
             }
             item {
@@ -227,11 +218,11 @@ private fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
+        checked = checked,
+        onCheckedChange = onCheckedChange,
         supportingContent = { Text(summary) },
         leadingContent = { Icon(icon, null) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
-    )
+    ) { Text(title) }
 }

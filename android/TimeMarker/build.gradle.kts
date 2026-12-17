@@ -21,7 +21,9 @@ fun utcNow(pattern: String): String =
 
 android {
     namespace = "org3.sport.timemarker.v1"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = tmApplicationId

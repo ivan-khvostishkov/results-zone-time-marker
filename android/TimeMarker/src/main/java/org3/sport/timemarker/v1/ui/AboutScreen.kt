@@ -1,8 +1,8 @@
 package org3.sport.timemarker.v1.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -122,10 +122,10 @@ fun AboutScreen(onBack: () -> Unit) {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     InfoRow(Icons.Outlined.Email, stringResource(R.string.about_support), SUPPORT_EMAIL) {
                         val intent = Intent(Intent.ACTION_SENDTO, "mailto:$SUPPORT_EMAIL".toUri())
-                        runCatching { context.startActivity(intent) }
+                        try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { }
                     }
                     InfoRow(Icons.Outlined.Code, stringResource(R.string.about_source), "github.com/ivan-khvostishkov") {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri())) }
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri())) } catch (_: ActivityNotFoundException) { }
                     }
                 }
             }
@@ -137,13 +137,21 @@ fun AboutScreen(onBack: () -> Unit) {
 
 @Composable
 private fun InfoRow(icon: ImageVector, title: String, value: String, onClick: (() -> Unit)? = null) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(value) },
-        leadingContent = { Icon(icon, null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
-    )
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    if (onClick != null) {
+        ListItem(
+            onClick = onClick,
+            supportingContent = { Text(value) },
+            leadingContent = { Icon(icon, null) },
+            colors = colors,
+        ) { Text(title) }
+    } else {
+        ListItem(
+            supportingContent = { Text(value) },
+            leadingContent = { Icon(icon, null) },
+            colors = colors,
+        ) { Text(title) }
+    }
 }
 
 /** The app icon drawn in Compose: a glowing dot inside a ring on the brand gradient. */

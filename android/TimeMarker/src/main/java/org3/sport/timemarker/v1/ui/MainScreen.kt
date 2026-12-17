@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -51,7 +50,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -598,7 +598,7 @@ private fun MarkerSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
     ) {
         Column(Modifier.padding(bottom = 16.dp)) {
             Text(
@@ -614,7 +614,8 @@ private fun MarkerSheet(
             )
             Flag.entries.forEach { flag ->
                 ListItem(
-                    headlineContent = { Text(stringResource(flag.label)) },
+                    selected = marker.flag == flag,
+                    onClick = { onFlag(flag) },
                     leadingContent = {
                         if (flag == Flag.NONE) {
                             Icon(Icons.Outlined.FlagCircle, null, tint = MaterialTheme.colorScheme.outline)
@@ -622,24 +623,21 @@ private fun MarkerSheet(
                             Icon(Icons.Filled.Flag, null, tint = flag.color)
                         }
                     },
-                    trailingContent = { RadioButton(selected = marker.flag == flag, onClick = { onFlag(flag) }) },
+                    trailingContent = { RadioButton(selected = marker.flag == flag, onClick = null) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { onFlag(flag) },
-                )
+                ) { Text(stringResource(flag.label)) }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 24.dp))
             ListItem(
-                headlineContent = { Text(stringResource(R.string.share_marker)) },
+                onClick = onShare,
                 leadingContent = { Icon(Icons.AutoMirrored.Outlined.Send, null) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable(onClick = onShare),
-            )
+            ) { Text(stringResource(R.string.share_marker)) }
             ListItem(
-                headlineContent = { Text(stringResource(R.string.delete_marker), color = MaterialTheme.colorScheme.error) },
+                onClick = onDelete,
                 leadingContent = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable(onClick = onDelete),
-            )
+            ) { Text(stringResource(R.string.delete_marker), color = MaterialTheme.colorScheme.error) }
         }
     }
 }
