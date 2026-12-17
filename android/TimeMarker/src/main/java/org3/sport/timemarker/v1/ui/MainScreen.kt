@@ -61,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -226,8 +227,10 @@ private fun ClockHero(
             if (second != lastSecond) {
                 if (lastSecond != -1L) currentOnSecond()
                 lastSecond = second
-                pulse.snapTo(1f)
-                pulse.animateTo(0f, tween(600))
+                launch {
+                    pulse.snapTo(1f)
+                    pulse.animateTo(0f, tween(600))
+                }
             }
         }
     }
@@ -241,20 +244,7 @@ private fun ClockHero(
             .fillMaxWidth()
             .clip(shape)
             .background(if (pressed) Brand.heroGradientPressed else Brand.heroGradient)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .onPressDown(
-                action = {
-                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    currentOnMark()
-                },
-                pressed = { pressed = it },
-            )
-            .semantics {
-                role = Role.Button
-                contentDescription = markLabel
-                onClick { currentOnMark(); true }
-            }
-            .padding(bottom = 24.dp),
+            .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(
             Modifier
@@ -279,8 +269,24 @@ private fun ClockHero(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
+        // The clock itself is a big mark button (the toolbar above is not).
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .onPressDown(
+                    action = {
+                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        currentOnMark()
+                    },
+                    pressed = { pressed = it },
+                )
+                .semantics {
+                    role = Role.Button
+                    contentDescription = markLabel
+                    onClick { currentOnMark(); true }
+                }
+                .padding(top = 12.dp, bottom = 24.dp),
+        ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -336,6 +342,7 @@ private fun ClockHero(
                 value = if (precision > 0) "± $precision ms" else stringResource(R.string.not_available),
             )
             SyncChip(engine, settings.clockSync, nowMs)
+        }
         }
     }
 }
